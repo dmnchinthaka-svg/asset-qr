@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ඇසට් ඩීටේල්ස් (QR) - රෝස කවය</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root {
+      --maroon: #4A0E24;
+      --maroon-dark: #330818;
+      --rose-gold: #D48C9E;
+      --rose-light: #F3D1DA;
+      --bg-blush: #FDF6F8;
+      --white: #FFFFFF;
+      --text-dark: #222222;
+      --success: #1e8449;
+      --danger: #c0392b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Sinhala', sans-serif; }
+    body {
+      background: var(--bg-blush);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--maroon) 0%, #701637 100%);
+      color: var(--white);
+      padding: 20px;
+      text-align: center;
+      border-bottom: 4px solid var(--rose-gold);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      position: relative;
+    }
+    .header h1 { font-size: 22px; margin-bottom: 4px; }
+    .header p { font-size: 13.5px; color: var(--rose-light); }
+
+    .admin-toggle-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: rgba(255,255,255,0.15);
+      color: var(--white);
+      border: 1px solid var(--rose-gold);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .admin-toggle-btn:hover {
+      background: var(--rose-gold);
+      color: var(--maroon-dark);
+    }
+
+    .container {
+      max-width: 780px;
+      width: 95%;
+      margin: 25px auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--white);
+      padding: 25px 22px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(74,14,36,0.12);
+      border-top: 6px solid var(--maroon);
+    }
+
+    .search-card { text-align: center; }
+    .icon-badge {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--rose-light); color: var(--maroon);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; margin: 0 auto 12px; border: 2px solid var(--rose-gold);
+    }
+    .search-label {
+      display: block;
+      font-weight: 700;
+      color: var(--maroon);
+      margin-bottom: 14px;
+      font-size: 16px;
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .search-input, .form-control {
+      flex: 1;
+      min-width: 200px;
+      padding: 12px 15px;
+      border: 2px solid #e0c3cb;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+      transition: 0.3s;
+      width: 100%;
+    }
+    .search-input:focus, .form-control:focus {
+      border-color: var(--maroon);
+      box-shadow: 0 0 0 3px rgba(212,140,158,0.3);
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.3s;
+    }
+    .btn-search { background: var(--maroon); color: var(--white); }
+    .btn-search:hover { background: var(--maroon-dark); }
+    .btn-scan { background: var(--rose-gold); color: var(--maroon-dark); }
+    .btn-scan:hover { background: #c4788c; color: var(--white); }
+    .btn-success { background: var(--success); color: var(--white); }
+    .btn-danger { background: var(--danger); color: var(--white); }
+    .btn-sm { padding: 8px 14px; font-size: 13px; }
+
+    /* Live QR Reader Box */
+    #qr-reader-box {
+      display: none;
+      margin-top: 18px;
+      padding: 12px;
+      background: #fff9fb;
+      border: 2px dashed var(--rose-gold);
+      border-radius: 12px;
+      text-align: center;
+    }
+    #qr-reader {
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* Asset Details Card (Public View - Hides Empty Fields) */
+    #details-card { display: none; }
+    .details-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--rose-light);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .details-header h2 { color: var(--maroon); font-size: 19px; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .detail-item {
+      background: var(--bg-blush);
+      padding: 12px 15px;
+      border-radius: 10px;
+      border-left: 4px solid var(--rose-gold);
+    }
+    .detail-item label {
+      display: block;
+      font-size: 12px;
+      color: #666;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .detail-item span {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--maroon-dark);
+      word-break: break-word;
+    }
+
+    /* Admin Login & Panel */
+    #admin-login-box, #admin-panel { display: none; }
+    .section-title {
+      color: var(--maroon);
+      font-size: 18px;
+      margin-bottom: 15px;
+      border-bottom: 2px solid var(--rose-light);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--maroon);
+      margin-bottom: 5px;
+    }
+    .field-adder-box {
+      background: #fff5f8;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid var(--rose-gold);
+      margin-bottom: 20px;
+    }
+    .mode-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: var(--rose-light);
+      color: var(--maroon-dark);
+    }
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 12px;
+      color: var(--maroon);
+      font-weight: 700;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 15px;
+      font-size: 13px;
+      color: var(--maroon);
+      border-top: 1px solid #ead5dc;
+    }
+
+    @media (max-width: 600px) {
+      .header h1 { font-size: 18px; padding-right: 75px; text-align: left; }
+      .header p { text-align: left; font-size: 12px; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <h1><i class="fas fa-laptop-code"></i> ඇසට් ඩීටේල්ස් (Asset & QR Lookup)</h1>
+    <p>දිස්ත්‍රික් මැතිවරණ කාර්යාලය - රෝස කවය</p>
+    <button class="admin-toggle-btn" onclick="toggleAdminView()"><i class="fas fa-user-shield"></i> Admin</button>
+  </header>
+
+  <main class="container">
+    <div id="loader" class="loader"><i class="fas fa-spinner fa-spin"></i> දත්ත සැකසෙමින් පවතී...</div>
+
+    <!-- 1. PUBLIC SEARCH & SCANNER VIEW -->
+    <div id="public-view" class="card search-card">
+      <div class="icon-badge"><i class="fas fa-qrcode"></i></div>
+      <label class="search-label" for="assetIdInput">උපකරණ අංකය (Asset ID) ඇතුළත් කරන්න හෝ QR කේතය ස්කෑන් කරන්න:</label>
+      <div class="search-row">
+        <input type="text" id="assetIdInput" class="search-input" placeholder="උදා: pc0001" onkeypress="if(event.key==='Enter') searchAsset()">
+        <button class="btn btn-search" onclick="searchAsset()"><i class="fas fa-search"></i> සොයන්න (OK)</button>
+        <button class="btn btn-scan" onclick="startLiveScanner('public')"><i class="fas fa-camera"></i> QR Scan</button>
+      </div>
+
+      <div id="qr-reader-box">
+        <div id="qr-reader"></div>
+      </div>
+    </div>
+
+    <!-- 2. ASSET DETAILS CARD (DISPLAYS ONLY FILLED FIELDS) -->
+    <div id="details-card" class="card">
+      <div class="details-header">
+        <h2><i class="fas fa-info-circle"></i> උපකරණ විස්තර කාඩ්පත</h2>
+        <button id="quick-edit-btn" class="btn btn-scan btn-sm" style="display:none;" onclick="editCurrentAsset()"><i class="fas fa-edit"></i> Edit</button>
+      </div>
+      <div id="detail-grid" class="detail-grid"></div>
+    </div>
+
+    <!-- 3. ADMIN LOGIN CARD -->
+    <div id="admin-login-box" class="card">
+      <div class="section-title">
+        <span><i class="fas fa-lock"></i> පරිපාලක පිවිසුම (Admin Login)</span>
+        <button class="btn btn-danger btn-sm" onclick="showPublicView()">ආපසු</button>
+      </div>
+      <div class="form-group">
+        <label>මුරපදය (Password) ඇතුළත් කරන්න:</label>
+        <input type="password" id="adminPasswordInput" class="form-control" placeholder="••••••••" onkeypress="if(event.key==='Enter') loginAdmin()">
+      </div>
+      <button class="btn btn-search" onclick="loginAdmin()"><i class="fas fa-sign-in-alt"></i> ඇතුළු වන්න (Login)</button>
+    </div>
+
+    <!-- 4. ADMIN DATA ENTRY & COLUMN ADDER PANEL -->
+    <div id="admin-panel" class="card">
+      <div class="section-title">
+        <span><i class="fas fa-cogs"></i> පරිපාලක පුවරුව (Admin Panel)</span>
+        <button class="btn btn-danger btn-sm" onclick="logoutAdmin()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+      </div>
+
+      <!-- Add New Column Header (No Delete Option) -->
+      <div class="field-adder-box">
+        <label style="font-weight:700; color:var(--maroon); display:block; margin-bottom:8px;">
+          <i class="fas fa-columns"></i> අලුතින් මාතෘකාවක් (Column) එක් කරන්න:
+        </label>
+        <div class="search-row">
+          <input type="text" id="newFieldName" class="form-control" placeholder="උදා: මිලදී ගත් දිනය / Serial No">
+          <button class="btn btn-scan" onclick="addField()"><i class="fas fa-plus"></i> Column එක් කරන්න</button>
+        </div>
+      </div>
+
+      <!-- Scan or Enter QR / Asset ID to Load All Sheet Columns -->
+      <div class="form-group">
+        <label>උපකරණ අංකය (QR / Asset ID) ඇතුළත් කර හෝ Scan කර සියලුම තීරු පරීක්ෂා කරන්න:</label>
+        <div class="search-row">
+          <input type="text" id="adminSearchId" class="form-control" placeholder="උදා: pc0001" onkeypress="if(event.key==='Enter') loadAssetToForm()">
+          <button class="btn btn-search btn-sm" onclick="loadAssetToForm()"><i class="fas fa-download"></i> දත්ත පෙන්වන්න</button>
+          <button class="btn btn-scan btn-sm" onclick="startLiveScanner('admin')"><i class="fas fa-qrcode"></i> QR Scan</button>
+        </div>
+      </div>
+
+      <hr style="border: 1px solid var(--rose-light); margin: 18px 0;">
+
+      <div id="form-mode-indicator" class="mode-badge">නව උපකරණයක් ඇතුළත් කිරීම (New Entry)</div>
+
+      <!-- Shows ALL Column Headers from Sheet (Filled or Empty) -->
+      <form id="assetForm" onsubmit="event.preventDefault(); submitAssetForm();">
+        <div id="dynamic-fields-container"></div>
+        <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> දත්ත සුරකින්න (Save / Update)</button>
+          <button type="button" class="btn btn-scan" onclick="resetForm()"><i class="fas fa-eraser"></i> හිස් කරන්න (Clear Form)</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    මොණරාගල දිස්ත්‍රික් මැතිවරණ කාර්යාලය - 'රෝස' ඵලදායිතා කවය
+  </footer>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxk7JJeFN5jWDzeLQgamCU8nGaDGy6anJd1JRHzj-njQ32Ln7ZRvVOKzdT3d0lsM_zr/exec";
+
+    let allHeaders = [];
+    let allRows = [];
+    let adminPass = '';
+    let isAdminLoggedIn = false;
+    let isEditMode = false;
+    let currentViewedAsset = null;
+    let html5QrCode = null;
+    let scanTarget = 'public';
+
+    window.onload = function() {
+      fetchSheetData(function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoId = urlParams.get('id');
+        if (autoId) {
+          document.getElementById('assetIdInput').value = autoId;
+          searchAsset(autoId);
+        }
+      });
+    };
+
+    function showLoader(show) {
+      document.getElementById('loader').style.display = show ? 'block' : 'none';
+    }
+
+    async function callApi(payload) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await response.json();
+    }
+
+    async function fetchSheetData(callback) {
+      showLoader(true);
+      try {
+        const res = await callApi({ action: 'getAll' });
+        showLoader(false);
+        allHeaders = res.headers || [];
+        allRows = res.rows || [];
+        renderDynamicForm();
+        if (callback) callback();
+      } catch (err) {
+        showLoader(false);
+        console.error(err);
+      }
+    }
+
+    // --- DIRECT LIVE VIDEO QR SCANNER ---
+    function processDecodedQr(decodedText) {
+      let assetId = String(decodedText || '').trim();
+      if (assetId.includes("id=")) {
+        assetId = assetId.split("id=")[1].split("&")[0];
+      }
+      if (!assetId) return;
+
+      if (scanTarget === 'admin') {
+        document.getElementById('adminSearchId').value = assetId;
+        loadAssetToForm();
+      } else {
+        document.getElementById('assetIdInput').value = assetId;
+        searchAsset(assetId);
+      }
+    }
+
+    async function startLiveScanner(target) {
+      scanTarget = target;
+      const readerBox = document.getElementById('qr-reader-box');
+      if (target === 'admin') {
+        document.getElementById('admin-panel').insertBefore(readerBox, document.getElementById('assetForm'));
+      } else {
+        document.getElementById('public-view').appendChild(readerBox);
+      }
+
+      readerBox.style.display = 'block';
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("qr-reader");
+      }
+
+      if (html5QrCode.isScanning) {
+        await html5QrCode.stop().catch(() => {});
+      }
+
+      const config = {
+        fps: 15,
+        qrbox: { width: 240, height: 240 }
+      };
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          (decodedText) => {
+            stopScanner();
+            processDecodedQr(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        readerBox.style.display = 'none';
+        alert("කැමරාව විවෘත කිරීමට බ්‍රවුසරයේ 'Allow' බොත්තම ඔබා අවසර ලබා දෙන්න.");
+      }
+    }
+
+    function stopScanner() {
+      const readerBox = document.getElementById('qr-reader-box');
+      if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().then(() => {
+          readerBox.style.display = 'none';
+        }).catch(() => {
+          readerBox.style.display = 'none';
+        });
+      } else {
+        readerBox.style.display = 'none';
+      }
+    }
+
+    // --- PUBLIC SEARCH & DETAILS CARD (HIDES EMPTY COLUMNS) ---
+    function searchAsset(scannedId) {
+      let query = (scannedId !== undefined) ? scannedId : document.getElementById('assetIdInput').value;
+      query = String(query).trim();
+      if (query.includes("id=")) {
+        query = query.split("id=")[1].split("&")[0];
+      }
+      if (!query) {
+        alert("කරුණාකර උපකරණ අංකය (උදා: pc0001) ඇතුළත් කරන්න.");
+        return;
+      }
+
+      const foundRow = allRows.find(r => String(r[0]).trim().toLowerCase() === query.toLowerCase());
+      const detailsCard = document.getElementById('details-card');
+      const grid = document.getElementById('detail-grid');
+
+      if (!foundRow) {
+        detailsCard.style.display = 'none';
+        alert("'" + query + "' අංකයට අදාළ උපකරණයක් හමු නොවීය!");
+        return;
+      }
+
+      currentViewedAsset = {};
+      grid.innerHTML = '';
+      
+      allHeaders.forEach((header, idx) => {
+        const rawVal = foundRow[idx] !== undefined ? String(foundRow[idx]).trim() : '';
+        currentViewedAsset[header] = rawVal;
+        
+        if (rawVal !== '') {
+          const itemDiv = document.createElement('div');
+          itemDiv.className = 'detail-item';
+          itemDiv.innerHTML = `<label>${header}</label><span>${rawVal}</span>`;
+          grid.appendChild(itemDiv);
+        }
+      });
+
+      document.getElementById('quick-edit-btn').style.display = isAdminLoggedIn ? 'inline-flex' : 'none';
+      detailsCard.style.display = 'block';
+      detailsCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // --- ADMIN NAVIGATION & AUTH ---
+    function toggleAdminView() {
+      stopScanner();
+      if (isAdminLoggedIn) {
+        document.getElementById('admin-panel').style.display = 'block';
+        document.getElementById('admin-login-box').style.display = 'none';
+        renderDynamicForm();
+      } else {
+        document.getElementById('admin-login-box').style.display = 'block';
+        document.getElementById('admin-panel').style.display = 'none';
+      }
+    }
+
+    function showPublicView() {
+      document.getElementById('admin-login-box').style.display = 'none';
+      document.getElementById('admin-panel').style.display = 'none';
+    }
+
+    async function loginAdmin() {
+      const pass = document.getElementById('adminPasswordInput').value;
+      if (!pass) return alert("මුරපදය ඇතුළත් කරන්න.");
+      showLoader(true);
+      try {
+        const res = await callApi({ action: 'verifyAdmin', password: pass });
+        showLoader(false);
+        if (res.valid) {
+          isAdminLoggedIn = true;
+          adminPass = pass;
+          document.getElementById('adminPasswordInput').value = '';
+          document.getElementById('admin-login-box').style.display = 'none';
+          document.getElementById('admin-panel').style.display = 'block';
+          renderDynamicForm();
+          if (currentViewedAsset) {
+            document.getElementById('quick-edit-btn').style.display = 'inline-flex';
+          }
+        } else {
+          alert("මුරපදය වැරදියි!");
+        }
+      } catch (err) {
+        showLoader(false);
+        alert("දෝෂයක්: " + err.message);
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      adminPass = '';
+      document.getElementById('admin-panel').style.display = 'none';
+      document.getElementById('quick-edit-btn').style.display = 'none';
+    }
+
+    // --- ADMIN DYNAMIC FORM (SHOWS ALL COLUMNS IN SHEET) ---
+    function renderDynamicForm() {
+      const container = document.getElementById('dynamic-fields-container');
+      const currentValues = {};
+      document.querySelectorAll('.dynamic-input').forEach(inp => {
+        currentValues[inp.getAttribute('data-header')] = inp.value;
+      });
+
+      container.innerHTML = '';
+      allHeaders.forEach((header, index) => {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        const isId = index === 0;
+        const savedVal = currentValues[header] !== undefined ? currentValues[header] : '';
+        div.innerHTML = `
+          <label>${header} ${isId ? '<span style="color:red;">*</span>' : ''}</label>
+          <input type="text" class="form-control dynamic-input" data-header="${header}" value="${savedVal.replace(/"/g, '&quot;')}" ${isId ? 'required placeholder="උදා: pc0001"' : 'placeholder="හිස්ව තැබිය හැක"'}>
+        `;
+        container.appendChild(div);
+      });
+
+      if (isEditMode) {
+        const firstInput = document.querySelector('.dynamic-input');
+        if (firstInput) firstInput.readOnly = true;
+      }
+    }
+
+    async function addField() {
+      const newField = document.getElementById('newFieldName').value.trim();
+      if (!newField) return alert("නව Column මාතෘකාව ඇතුළත් කරන්න.");
+      showLoader(true);
+      try {
+        const res = await callApi({ action: 'addField', fieldName: newField, password: adminPass });
+        showLoader(false);
+        alert(res.message);
+        if (res.success) {
+          document.getElementById('newFieldName').value = '';
+          fetchSheetData();
+        }
+      } catch (err) {
+        showLoader(false);
+        alert("දෝෂයක්: " + err.message);
+      }
+    }
+
+    function loadAssetToForm() {
+      let idVal = document.getElementById('adminSearchId').value.trim();
+      if (idVal.includes("id=")) idVal = idVal.split("id=")[1].split("&")[0];
+      if (!idVal) return alert("Asset ID එක ඇතුළත් කරන්න.");
+
+      const foundRow = allRows.find(r => String(r[0]).trim().toLowerCase() === idVal.toLowerCase());
+      
+      isEditMode = false;
+      renderDynamicForm();
+
+      if (!foundRow) {
+        alert("'" + idVal + "' සඳහා දැනට දත්ත නොමැත. සියලුම තීරු පහතින් පෙන්වා ඇත; අවශ්‍ය දත්ත පුරවා Save කරන්න.");
+        document.getElementById('form-mode-indicator').textContent = 'නව උපකරණයක් ඇතුළත් කිරීම (New Entry): ' + idVal;
+        const firstInput = document.querySelector('.dynamic-input');
+        if (firstInput) firstInput.value = idVal;
+        return;
+      }
+
+      isEditMode = true;
+      document.getElementById('form-mode-indicator').textContent = 'දත්ත යාවත්කාලීන කිරීම (Update Mode): ' + foundRow[0];
+      const inputs = document.querySelectorAll('.dynamic-input');
+      inputs.forEach((inp, idx) => {
+        inp.value = foundRow[idx] !== undefined ? foundRow[idx] : '';
+        if (idx === 0) inp.readOnly = true;
+      });
+    }
+
+    function editCurrentAsset() {
+      if (!currentViewedAsset) return;
+      document.getElementById('admin-panel').style.display = 'block';
+      isEditMode = true;
+      renderDynamicForm();
+      const firstHeader = allHeaders[0];
+      document.getElementById('form-mode-indicator').textContent = 'දත්ත යාවත්කාලීන කිරීම (Update Mode): ' + (currentViewedAsset[firstHeader] || '');
+      
+      const inputs = document.querySelectorAll('.dynamic-input');
+      inputs.forEach((inp, idx) => {
+        const h = inp.getAttribute('data-header');
+        inp.value = currentViewedAsset[h] !== undefined ? currentViewedAsset[h] : '';
+        if (idx === 0) inp.readOnly = true;
+      });
+      document.getElementById('admin-panel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      isEditMode = false;
+      document.getElementById('adminSearchId').value = '';
+      document.getElementById('form-mode-indicator').textContent = 'නව උපකරණයක් ඇතුළත් කිරීම (New Entry)';
+      const inputs = document.querySelectorAll('.dynamic-input');
+      inputs.forEach((inp, idx) => {
+        inp.value = '';
+        if (idx === 0) inp.readOnly = false;
+      });
+    }
+
+    async function submitAssetForm() {
+      const assetObj = {};
+      const inputs = document.querySelectorAll('.dynamic-input');
+      inputs.forEach(inp => {
+        assetObj[inp.getAttribute('data-header')] = inp.value.trim();
+      });
+
+      showLoader(true);
+      try {
+        const res = await callApi({
+          action: 'saveAsset',
+          assetObj: assetObj,
+          isEdit: isEditMode,
+          password: adminPass
+        });
+        showLoader(false);
+        alert(res.message);
+        if (res.success) {
+          const savedId = assetObj[allHeaders[0]];
+          resetForm();
+          fetchSheetData(function() {
+            searchAsset(savedId);
+          });
+        }
+      } catch (err) {
+        showLoader(false);
+        alert("දෝෂයක්: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
